@@ -1,0 +1,2881 @@
+// import 'dart:async';
+// import 'dart:convert';
+// import 'package:flutter/material.dart';
+// import 'package:http/http.dart' as http;
+
+// class Userscreen extends StatefulWidget {
+//   const Userscreen({Key? key}) : super(key: key);
+
+//   @override
+//   State<Userscreen> createState() => _UserscreenState();
+
+// }
+// class _UserscreenState extends State<Userscreen> {
+//   Timer?_debounce;
+//   Future<Iterable<String>>? _optionsFuture;//new
+
+//   List<String> userOptions = []; 
+//   final TextEditingController searchController = TextEditingController();
+//   bool isSearching = false;
+
+// @override
+// void dispose(){
+//   _debounce?.cancel();
+//   super.dispose();
+// }
+// void _setSearching(bool value) {
+//     if (mounted) {
+//       setState(() {
+//         isSearching = value;
+//       });
+//     }
+//   }
+
+
+//   Future<List<dynamic>> fetchUsers(String search ) async {
+//     final url =
+//         Uri.parse("https://dev-secondary-api.spanner.work/key/get-customers");
+
+//     final headers = {
+//       'api-key':
+//           '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+//       'Content-Type': 'application/json'
+//     };
+
+//     final body = json.encode({
+//       "search":search,
+//       "limit": 500,
+//       "company_id": "651154f3a97824b88a8fbb79"
+//     });
+
+//     final response = await http.post(url, headers: headers, body: body);
+
+//     // debugPrint("STATUS: ${response.statusCode}");
+//     // debugPrint("API BODY: ${response.body}");
+
+//     if (response.statusCode == 200) {
+//       final decoded = json.decode(response.body);
+
+
+//       return decoded["data"] ?? decoded["customers"] ?? [];
+//     } else {
+//       throw Exception("Error: ${response.body}");
+//     }
+//   }
+//   //new
+//   Future<Iterable<String>> _runSearch(String searchText) async {
+//     _setSearching(true); // Show loader
+
+//     try {
+//         final users = await fetchUsers(searchText);
+        
+//         final userNames = users.map((u) {
+//             return (u['customer_name'] ?? u['name'] ?? 'Unknown Customer').toString();
+//         }).toList();
+
+//         final filteredNames = userNames.where((name) {
+//             return name.toLowerCase().startsWith(searchText.toLowerCase());
+//         }).toList();
+        
+//         return filteredNames.isEmpty ? ["No user found"] : filteredNames;
+//     } catch (e) {
+//         debugPrint('Search error: $e');
+//         return ["Search failed"];
+//     } finally {
+//         _setSearching(false); // Hide loader
+//     }
+//   }
+  
+
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return Scaffold(
+//       backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+//       appBar: PreferredSize(
+//   preferredSize: Size.fromHeight(60),
+//   child: ClipRRect(
+//     borderRadius: BorderRadius.only(
+//       topLeft: Radius.circular(40),
+//       topRight: Radius.circular(40),
+//       bottomLeft: Radius.circular(40), 
+//       bottomRight: Radius.circular(40),
+//     ),
+//     child: AppBar(
+//       backgroundColor: Color.fromARGB(255, 214, 55, 55),
+//       centerTitle: true,
+//       title: Text(
+//         "SPANNER DETAILS".toUpperCase(),
+//         style: TextStyle(
+//           fontSize: 50,
+          
+//           color: Color.fromARGB(255, 250, 250, 250),
+//           fontWeight: FontWeight.bold,
+//         ),
+//       ),
+//     ),
+//   ),
+// ),
+
+//       body:   Padding(
+//               padding: const EdgeInsets.all(10),
+//          child: Column( 
+//           crossAxisAlignment: CrossAxisAlignment.start,
+//           children: [
+//             Autocomplete<String>(
+//               optionsBuilder: (TextEditingValue value) async {
+//                 final String searchText = value.text;
+
+//                 if (searchText.length < 3) {
+//                   _debounce?.cancel();
+                
+//                   _setSearching(false); 
+//                   _optionsFuture = Future.value([]);
+//                   return [];
+//                 }
+                
+//                 if (_debounce?.isActive ?? false) {
+//                   _debounce!.cancel();
+//                 }
+                   
+//                   _setSearching(true); 
+
+
+//                 final completer = Completer<Iterable<String>>();
+                
+      
+//                 _debounce = Timer(const Duration(milliseconds: 150), () async {
+            
+
+//                     if(value.text != searchText){
+//                       _setSearching(false); 
+//                       completer.complete([]);
+//                       return;
+//                     }
+                    
+//                     final users = await fetchUsers(searchText);
+                    
+//                     final userNames = users.map((u) {
+//                       return (u['customer_name'] ?? u['name'] ?? 'Unknown Customer').toString();
+//                     }).toList();
+
+//                     final filteredNames = userNames.where((name) {
+//                       return name.toLowerCase().startsWith(searchText.toLowerCase());
+//                     }).toList();
+
+                    
+//                     _setSearching(false); 
+
+//                     if (filteredNames.isEmpty) {
+//                       completer.complete(["No user found"]);
+//                     } else {
+//                       completer.complete(filteredNames);
+//                     }
+//                 });
+                
+//                 return _optionsFuture ?? Future.value([]);
+//               },
+//                 // return userNames.where((name) {
+//                 //       return name.toLowerCase().startsWith(value.text.toLowerCase());
+//                 //     }).toList();
+                
+                         
+                
+//                   onSelected: (String selection) {
+//                     if(selection.toLowerCase() !='No user found'){
+//                     debugPrint("Selected: $selection");
+//                     }
+//                   },
+                
+//                   fieldViewBuilder: (context, controller, focusNode, _) {
+//                     return TextField(
+//                       controller: controller,
+//                       focusNode: focusNode,
+//                       decoration:  InputDecoration(
+//                         labelText: "Search user".toUpperCase(),
+//                         filled: true,
+//                         fillColor: Color.fromARGB(224, 235, 230, 230),
+//                         contentPadding: EdgeInsets.symmetric(horizontal: 16,vertical: 12),
+//                         border: OutlineInputBorder(
+//                           borderRadius: BorderRadius.circular(20),
+//                           borderSide: BorderSide.none,
+//                         ),
+//                         focusedBorder: OutlineInputBorder(
+//                           borderRadius: BorderRadius.circular(0),
+//                           borderSide: BorderSide(color: Color.fromARGB(255, 227, 17, 20),width: 2),
+//                         )
+//                       ),
+//                     );
+//                   },
+                
+//                   optionsViewBuilder: (context, onSelected, options) {
+//                     final optionList = options.toList();
+//                     final isNoUserFound = optionList.length == 1 && optionList.first == "no user found";
+//                     const double itemHeight = 56.0;
+//                     const double maxHeight = 250.0;
+//                     final double calculatedHeight = options.length*itemHeight;
+//                     final double finalHeight = calculatedHeight<maxHeight? calculatedHeight:maxHeight;
+//                     return Align(
+//                       alignment: Alignment.topLeft,
+//                       child: Material(
+//                         elevation: 4,
+//                         borderRadius: BorderRadius.circular(10),
+//                         color: const Color.fromARGB(183, 206, 54, 54),
+//                         child: Container(
+//                           width: MediaQuery.of(context).size.width-20,
+//                           height: finalHeight,
+//                           child: ListView.builder(
+//                           padding: EdgeInsets.zero,
+//                             itemCount: options.length,
+//                             itemBuilder: (context, index) {
+//                             final option = options.elementAt(index);
+//                             return ListTile(
+//                             title: Text(option,style: TextStyle(color: Colors.white,fontWeight: isNoUserFound? FontWeight.bold:FontWeight.normal),),
+//                             onTap: isNoUserFound? null:() => onSelected(option),
+//                             );
+//                             },
+//                             ),
+//                         ),
+//                       ),
+//                     );
+//                   },
+//                 ),
+//             if (isSearching)
+//               const Padding(
+//                 padding: EdgeInsets.only(top: 8.0),
+//                 child: Center(
+//                   child: CircularProgressIndicator(
+//                     color: Color.fromARGB(255, 214, 55, 55),
+//                   ),
+//                 ),
+//               )
+                
+//               ],
+//             ),
+//     )
+//     );
+//   }
+// }
+     // if (isLoading)
+            //   const Padding(
+            //     padding: EdgeInsets.only(top: 8.0),
+            //     child: Center(
+            //       child: CircularProgressIndicator(
+            //         color: Color.fromARGB(255, 214, 55, 55),
+            //       ),
+            //     ),
+            //   )
+
+
+
+
+
+
+
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({Key? key}) : super(key: key);
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+
+}
+class _UserscreenState extends State<Userscreen> {
+  Timer?_debounce;
+  Future<Iterable<String>>? _optionsFuture;//new
+
+
+
+  // List<String> userOptions = []; 
+  final TextEditingController searchController = TextEditingController();
+  bool isLoading = false;
+
+@override
+void dispose(){
+  _debounce?.cancel();
+  super.dispose();
+}
+void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+
+  Future<List<dynamic>> fetchUsers(String search ) async {
+    final url =
+        Uri.parse("https://dev-secondary-api.spanner.work/key/get-customers");
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json'
+    };
+
+    final body = json.encode({
+      "search":search,
+      "limit": 500,
+      "company_id": "651154f3a97824b88a8fbb79"
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    // debugPrint("STATUS: ${response.statusCode}");
+    // debugPrint("API BODY: ${response.body}");
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+
+
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+  //new
+  Future<Iterable<String>> _runSearch(String searchText) async {
+    _setSearching(true); // Show loader
+
+    try {
+        final users = await fetchUsers(searchText);
+        
+        final userNames = users.map((u) {
+            return (u['customer_name'] ?? u['name'] ?? 'Unknown Customer').toString();
+        }).toList();
+
+        final filteredNames = userNames.where((name) {
+            return name.toLowerCase().startsWith(searchText.toLowerCase());
+        }).toList();
+        
+        return filteredNames.isEmpty ? ["No user found"] : filteredNames;
+    } catch (e) {
+        debugPrint('Search error: $e');
+        return ["Search failed"];
+    } finally {
+        _setSearching(false); // Hide loader
+    }
+  }
+  
+
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: PreferredSize(
+  preferredSize: Size.fromHeight(60),
+  child: ClipRRect(
+    borderRadius: BorderRadius.only(
+      topLeft: Radius.circular(40),
+      topRight: Radius.circular(40),
+      bottomLeft: Radius.circular(40), 
+      bottomRight: Radius.circular(40),
+    ),
+    child: AppBar(
+      backgroundColor: Color.fromARGB(255, 214, 55, 55),
+      centerTitle: true,
+      title: Text(
+        "SPANNER DETAILS".toUpperCase(),
+        style: TextStyle(
+          fontSize: 50,
+          
+          color: Color.fromARGB(255, 250, 250, 250),
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    ),
+  ),
+),
+
+      body:   Padding(
+              padding: const EdgeInsets.all(10),
+         child: Column( 
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Autocomplete<String>(
+              optionsBuilder: (TextEditingValue value) async {
+                final String searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                
+                  _setSearching(false); 
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+                
+                if (_debounce?.isActive ?? false) {
+                  _debounce!.cancel();
+                }
+                // Start the new timer
+                _debounce = Timer(const Duration(milliseconds: 700), () {
+                   
+                    if (mounted) {
+                        setState(() {
+                            _optionsFuture = _runSearch(searchText);
+                        });
+                    }
+                });
+                
+                return _optionsFuture ?? Future.value([]); 
+              },
+                   
+                
+                // return userNames.where((name) {
+                //       return name.toLowerCase().startsWith(value.text.toLowerCase());
+                //     }).toList();
+                
+                         
+                
+                  onSelected: (String selection) {
+                    if(selection.toLowerCase() !='No user found'){
+                    debugPrint("Selected: $selection");
+                    }
+                  },
+                
+                  fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                    return TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      decoration:  InputDecoration(
+                        labelText: "Search user".toUpperCase(),
+                        filled: true,
+                        fillColor: Color.fromARGB(224, 235, 230, 230),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 16,vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(0),
+                          borderSide: BorderSide(color: Color.fromARGB(255, 227, 17, 20),width: 2),
+                        )
+                      ),
+                    );
+                  },
+                
+                  optionsViewBuilder: (context, onSelected, options) {
+                    final optionList = options.toList();
+                    final isNoUserFound = optionList.length == 1 && optionList.first == "no user found";
+                    const double itemHeight = 56.0;
+                    const double maxHeight = 250.0;
+                    final double calculatedHeight = options.length*itemHeight;
+                    final double finalHeight = calculatedHeight<maxHeight? calculatedHeight:maxHeight;
+                    return Align(
+                      alignment: Alignment.topLeft,
+                      child: Material(
+                        elevation: 4,
+                        borderRadius: BorderRadius.circular(10),
+                        color: const Color.fromARGB(183, 206, 54, 54),
+                        child: SizedBox(
+                          width: MediaQuery.of(context).size.width-20,
+                          height: finalHeight,
+                          child: ListView.builder(
+                          padding: EdgeInsets.zero,
+                            itemCount: options.length,
+                            itemBuilder: (context, index) {
+                            final option = options.elementAt(index);
+                            return ListTile(
+                            title: Text(option,style: TextStyle(color: Colors.white,fontWeight: isNoUserFound? FontWeight.bold:FontWeight.normal),),
+                            onTap: isNoUserFound? null:() => onSelected(option),
+                            );
+                            },
+                            ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.only(top: 8.0),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: Color.fromARGB(255, 214, 55, 55),
+                  ),
+                ),
+              )
+                
+              ],
+            ),
+    )
+    );
+  }
+}
+
+
+
+
+
+
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({Key? key}) : super(key: key);
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+class _UserscreenState extends State<Userscreen> {
+
+
+  final TextEditingController searchController = TextEditingController();
+  bool isLoading = false;
+
+  @override
+  void dispose() {
+  
+    super.dispose();
+  }
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+  Future<List<dynamic>> fetchUsers(String search) async {
+    final url =
+        Uri.parse("https://dev-secondary-api.spanner.work/key/get-customers");
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json'
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": 500,
+      "company_id": "651154f3a97824b88a8fbb79"
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+
+  // NOTE: This function will be called on every keystroke!
+  Future<Iterable<String>> _runSearchImmediately(String searchText) async {
+    if (searchText.length < 3) {
+      return [];
+    }
+    
+
+    try {
+      final users = await fetchUsers(searchText);
+
+      final userNames = users.map((u) {
+        return (u['customer_name'] ?? u['name'] ?? 'Unknown Customer').toString();
+      }).toList();
+
+      final filteredNames = userNames.where((name) {
+        return name.toLowerCase().startsWith(searchText.toLowerCase());
+      }).toList();
+
+      return filteredNames.isEmpty ? ["No user found"] : filteredNames;
+    } catch (e) {
+      debugPrint('Search error: $e');
+      return ["Search failed"];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(40),
+            topRight: Radius.circular(40),
+            bottomLeft: Radius.circular(40),
+            bottomRight: Radius.circular(40),
+          ),
+          child: AppBar(
+            backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+            centerTitle: true,
+            title: Text(
+              "SPANNER DETAILS".toUpperCase(),
+              style: const TextStyle(
+                fontSize: 24,
+                color: Color.fromARGB(255, 250, 250, 250),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Autocomplete<String>(
+
+              optionsBuilder: (TextEditingValue value) async {
+                return await _runSearchImmediately(value.text);
+              },
+              onSelected: (String selection) {
+                if (selection.toLowerCase() != 'no user found') {
+                  debugPrint("Selected: $selection");
+                }
+              },
+              fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    labelText: "Search user".toUpperCase(),
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: const BorderSide(color: Color.fromARGB(255, 227, 17, 20), width: 2),
+                    ),
+                  ),
+                );
+              },
+              optionsViewBuilder: (context, onSelected, options) {
+                final optionList = options.toList();
+                final isNoUserFound =
+                    optionList.length == 1 && optionList.first.toLowerCase() == "no user found";
+                const double itemHeight = 56.0;
+                const double maxHeight = 250.0;
+                final double calculatedHeight = options.length * itemHeight;
+                final double finalHeight = calculatedHeight < maxHeight ? calculatedHeight : maxHeight;
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(10),
+                    color: const Color.fromARGB(183, 206, 54, 54),
+                    child: SizedBox(
+                      width: MediaQuery.of(context).size.width - 20,
+                      height: finalHeight,
+                      child: ListView.builder(
+                        padding: EdgeInsets.zero,
+                        itemCount: options.length,
+                        itemBuilder: (context, index) {
+                          final option = options.elementAt(index);
+                          return ListTile(
+                            title: Text(
+                              option,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: isNoUserFound ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                            onTap: isNoUserFound ? null : () => onSelected(option),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+
+
+
+
+
+
+
+
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_autocomplete/usermodel.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({Key? key}) : super(key: key);
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+class _UserscreenState extends State<Userscreen> {
+  Timer? _debounce;
+
+  Future<Iterable<Customer>>? _optionsFuture;
+
+  final TextEditingController searchController = TextEditingController();
+  bool isLoading = false;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+  Future<List<dynamic>> fetchUsers(String search) async {
+    final url = Uri.parse("https://dev-secondary-api.spanner.work/key/get-customers");
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json'
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": 500,
+      "company_id": "651154f3a97824b88a8fbb79"
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+print('${response.body}');
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+  
+  // FIXED: returns Iterable<User>
+  Future<Iterable<Customer>> _runSearch(String searchText) async {
+    _setSearching(true);
+
+    try {
+      final users = await fetchUsers(searchText);
+      final converted = users.map((u) {
+        return Customer(
+              id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      }).toList();
+
+      final filtered = converted.where((u) {
+        return u.name.toLowerCase().startsWith(searchText.toLowerCase());
+      });
+
+      return filtered.isEmpty ? [] : filtered;
+    } catch (e) {
+      debugPrint('Search error: $e');
+      return [];
+    } finally {
+      _setSearching(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(40),
+            topRight: Radius.circular(40),
+            bottomLeft: Radius.circular(40),
+            bottomRight: Radius.circular(40),
+          ),
+          child: AppBar(
+            backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+            centerTitle: true,
+            title: Text(
+              "SPANNER DETAILS".toUpperCase(),
+              style: const TextStyle(
+                fontSize: 24,
+                color: Color.fromARGB(255, 250, 250, 250),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
+
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Autocomplete<Customer>(
+              displayStringForOption: (Customer u) => "${u.name} (${u.phone})",
+              optionsBuilder: (TextEditingValue value) async {
+                final String searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                  _setSearching(false);
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+
+                if (_debounce?.isActive ?? false) {
+                  _debounce!.cancel();
+                }
+
+                _debounce = Timer(const Duration(milliseconds: 150), () {
+                  if (mounted) {
+                    setState(() {
+                      _optionsFuture = _runSearch(searchText);
+                    });
+                  }
+                });
+
+                return _optionsFuture ?? Future.value([]);
+              },
+
+              onSelected: (Customer selection) {
+                debugPrint("Selected: ${selection.name}  Phone: ${selection.phone}");
+              },
+  
+
+
+              fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    labelText: "Search user".toUpperCase(),
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: const BorderSide(
+                          color: Color.fromARGB(255, 227, 17, 20), width: 2),
+                    ),
+                  ),
+                );
+              },
+
+           
+              optionsViewBuilder: (context, onSelected, options) {
+                options.toList();
+                const double itemHeight = 65.0;
+                const double maxHeight = 250.0;
+                final double calculatedHeight = options.length * itemHeight;
+                final double finalHeight =
+                    calculatedHeight < maxHeight ? calculatedHeight : maxHeight;
+
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(10),
+                    color: const Color.fromARGB(183, 206, 54, 54),
+                    child: SizedBox(
+                      width: MediaQuery.of(context).size.width - 20,
+                      height: finalHeight,
+                      child: ListView.builder(
+                        padding: EdgeInsets.zero,
+                        itemCount: options.length,
+                        itemBuilder: (context, index) {
+                       final customer = options.elementAt(index);
+                      return ListTile(
+                      leading: CircleAvatar(
+                      backgroundImage: customer.photoUrl != null && customer.photoUrl!.isNotEmpty
+                      ? NetworkImage(customer.photoUrl!)
+                     : null,
+                    child: (customer.photoUrl == null || customer.photoUrl!.isEmpty)
+                    ? const Icon(Icons.person)
+                   : null,
+                   ),
+
+                     title: Text(
+                     customer.name,
+                     style: const TextStyle(
+                    color: Colors.white,
+                     fontWeight: FontWeight.bold,
+                        ),
+                         ),
+
+  subtitle: Text(
+    customer.phone ?? "",
+    style: const TextStyle(color: Colors.black),
+  ),
+
+  onTap: () => onSelected(customer),
+);
+                        },
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20,),
+            Expanded(
+            child: FutureBuilder(
+              future: fetchUsers(""),
+              builder: (BuildContext context, AsyncSnapshot snapshot) {
+                if(!snapshot.hasData){
+                 return const Center(child: CircularProgressIndicator(),);
+
+                }
+               
+            final List<Customer> customers =
+            raw.map<Customer>((u) => Customer.fromJson(u)).toList();
+
+               return ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage: c.photoUrl != null &&
+                            c.photoUrl!.isNotEmpty
+                        ? NetworkImage(c.photoUrl!)
+                        : null,
+                    child: (cus.photoUrl == null || c.photoUrl!.isEmpty)
+                        ? const Icon(Icons.person)
+                        : null,
+                  ),
+                  title: Text(c.name),
+                  subtitle: Text(c.phone ?? ""),
+                );
+              },
+            );
+            
+              },
+            ),
+
+            )
+
+
+       
+          ],
+        ),
+      ),
+      
+
+    );
+  }
+}
+
+
+
+//lazy lo old c
+
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_autocomplete/usermodel.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({Key? key}) : super(key: key);
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+class _UserscreenState extends State<Userscreen> {
+  Timer? _debounce;
+  Future<Iterable<Customer>>? _optionsFuture;
+  bool isLoading = false;
+  int limit = 8;
+  int offset = 0;
+  bool hasMore = true;
+  bool isLoadingMore = false;
+
+  List<Customer> customers =[];
+  ScrollController _scrollController =ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    loadInitialData();
+
+    _scrollController.addListener((){
+      if(_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200){
+        loadMoreData();
+      }
+    });
+    
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+
+  Future<List<dynamic>> fetchUsersPaginated(String search,int limit,int offset) async {
+    final url = Uri.parse("https://dev-secondary-api.spanner.work/key/get-customers");
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json'
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": limit,
+      "offset":offset,
+      "company_id": "651154f3a97824b88a8fbb79"
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+
+
+  Future<void> loadInitialData() async {
+    offset = 0;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    customers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    setState(() {});
+  }
+
+    Future<void> loadMoreData() async {
+    if (isLoadingMore) return;
+
+    isLoadingMore = true;
+    offset += limit;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    final newCustomers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    customers.addAll(newCustomers);
+
+    isLoadingMore = false;
+    setState(() {});
+  }
+
+
+  Future<Iterable<Customer>> _runSearch(String searchText) async {
+    _setSearching(true);
+    try {
+      final users = await fetchUsersPaginated(searchText,limit,offset);
+
+      return users.map((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      });
+    } finally {
+      _setSearching(false);
+    }
+  }
+  //**********************************
+  //********************************** 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: AppBar(
+        backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+        centerTitle: true,
+        title: Text(
+          "SPANNER DETAILS".toUpperCase(),
+          style: const TextStyle(
+            fontSize: 24,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Autocomplete<Customer>(
+              displayStringForOption: (Customer u) => "${u.name} (${u.phone})",
+
+              optionsBuilder: (TextEditingValue value) async {
+                final String searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+
+                if (_debounce?.isActive ?? false) {
+                  _debounce!.cancel();
+                }
+
+                _debounce = Timer(const Duration(milliseconds: 150), () {
+                  setState(() {
+                    _optionsFuture = _runSearch(searchText);
+                  });
+                });
+
+                return _optionsFuture ?? Future.value([]);
+              },
+
+              onSelected: (Customer selection) {
+                debugPrint(
+                    "Selected: ${selection.name}  Phone: ${selection.phone}");
+              },
+
+              fieldViewBuilder: (context, controller, focusNode, onSubmit) {
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    labelText: "SEARCH USER",
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                );
+              },
+
+              optionsViewBuilder: (context, onSelected, options) {
+                const double itemHeight = 65.0;
+                const double maxHeight = 250.0;
+                final double calculatedHeight = options.length * itemHeight;
+                final double finalHeight =
+                    calculatedHeight < maxHeight ? calculatedHeight : maxHeight;
+
+                return Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(10),
+                  color: const Color.fromARGB(183, 206, 54, 54),
+                  child: SizedBox(
+                    width: MediaQuery.of(context).size.width - 20,
+                    height: finalHeight,
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      itemCount: options.length,
+                      itemBuilder: (context, index) {
+                        final customer = options.elementAt(index);
+
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundImage: customer.photoUrl!.isNotEmpty
+                                ? NetworkImage(customer.photoUrl!)
+                                : null,
+                            child: customer.photoUrl!.isEmpty
+                                ? const Icon(Icons.person)
+                                : null,
+                          ),
+                          title: Text(
+                            customer.name,
+                            style: const TextStyle(
+                                color: Color.fromARGB(255, 255, 255, 255), fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: Text(
+                            customer.phone ?? "",
+                            style: const TextStyle(color: Colors.black),
+                          ),
+                          onTap: () => onSelected(customer),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+
+            Expanded(
+              child: FutureBuilder<List<dynamic>>(
+                future: fetchUsersPaginated( "", limit, offset),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final raw = snapshot.data!;
+                  final List<Customer> customers = raw.map<Customer>((u) {
+                    return Customer(
+                      id: u['_id'] ?? '',
+                      name: u['name'] ?? 'Unknown',
+                      phone: u['phone'] ?? '',
+                      photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+                          ? u['images'][0]
+                          : '',
+                      email: u['email'] ?? '',
+                    );
+                  }).toList();
+
+                  return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  itemCount: customers.length,
+                  itemBuilder: (context, index) {
+                  final c = customers[index];
+                   return Container(
+                 margin: const EdgeInsets.only(bottom: 12),
+                 padding: const EdgeInsets.all(14),
+                 decoration: BoxDecoration(
+                color: const Color.fromARGB(121, 0, 0, 0),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                 BoxShadow(
+                color: Colors.black.withOpacity(0.07),
+                blurRadius: 8,
+              offset: const Offset(0, 2),
+              ),
+        ],
+      ),
+
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+
+          // PROFILE IMAGE
+          CircleAvatar(
+            radius: 28,
+            backgroundImage: (c.photoUrl != null && c.photoUrl!.isNotEmpty)
+                ? NetworkImage(c.photoUrl!)
+                : null,
+            child: (c.photoUrl == null || c.photoUrl!.isEmpty)
+                ? const Icon(Icons.person, size: 30)
+                : null,
+          ),
+
+          const SizedBox(width: 15),
+
+          // CUSTOMER INFO
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.name,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                if (c.phone != null && c.phone!.isNotEmpty)
+                  Text(" ${c.phone}",
+                      style: const TextStyle(fontSize: 14,color: Colors.white)),
+
+                if (c.email != null && c.email!.isNotEmpty)
+                  Text(" ${c.email}",
+                      style: const TextStyle(fontSize: 1,color: Colors.white)),
+
+                if (c.pan != null && c.pan!.isNotEmpty)
+                  Text(" PAN: ${c.pan}",
+                      style: const TextStyle(fontSize: 14,color: Colors.white)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  },
+);
+
+                },
+              ),
+            ),
+
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+
+
+
+
+//before final
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_autocomplete/usermodel.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({super.key});
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+class _UserscreenState extends State<Userscreen> {
+  Timer? _debounce;
+  Future<Iterable<Customer>>? _optionsFuture;
+  bool isLoading = false;
+  int limit = 8;
+  int offset = 0;
+  bool hasMore = true;
+  bool isLoadingMore = false;
+
+  List<Customer> customers = [];
+   final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    loadInitialData();
+
+     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollController.addListener(() {
+        final position = _scrollController.position;
+        if (!position.hasContentDimensions) return;
+        if (position.pixels >= position.maxScrollExtent - 200) {
+          loadMoreData();
+        }
+      });
+    });
+  }
+
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+  Future<List<dynamic>> fetchUsersPaginated(
+      String search, int limit, int offset) async {
+    final url =
+        Uri.parse("https://dev-secondary-api.spanner.work/key/get-customers");
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json'
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": limit,
+      "offset": offset,
+      "company_id": "651154f3a97824b88a8fbb79"
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+
+  Future<void> loadInitialData() async {
+    offset = 0;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    customers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl:
+            (u['images'] != null && u['images'].isNotEmpty) ? u['images'][0] : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    setState(() {});
+    
+
+  }
+
+
+  Future<void> loadMoreData() async {
+    if (isLoadingMore) return;
+
+   setState(() {
+  isLoadingMore = true;
+});
+offset += limit;
+
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    final newCustomers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl:
+            (u['images'] != null && u['images'].isNotEmpty) ? u['images'][0] : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    customers.addAll(newCustomers);
+
+  
+    setState(() {
+        isLoadingMore = false;
+    });
+  }
+
+  Future<Iterable<Customer>> _runSearch(String searchText) async {
+    _setSearching(true);
+    try {
+      final users = await fetchUsersPaginated(searchText, limit, offset);
+
+      return users.map((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl:
+              (u['images'] != null && u['images'].isNotEmpty) ? u['images'][0] : '',
+          email: u['email'] ?? '',
+        );
+      });
+    } finally {
+      _setSearching(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: AppBar(
+        backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+        centerTitle: true,
+        title: Text(
+          "SPANNER DETAILS",
+          style: const TextStyle(
+            fontSize: 24,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Autocomplete<Customer>(
+              displayStringForOption: (Customer u) => "${u.name} (${u.phone})",
+              optionsBuilder: (TextEditingValue value) async {
+                final searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+
+                if (_debounce?.isActive ?? false) {
+                  _debounce!.cancel();
+                }
+
+                _debounce =
+                    Timer(const Duration(milliseconds: 150), () {
+                  setState(() {
+                    _optionsFuture = _runSearch(searchText);
+                  });
+                });
+
+                return _optionsFuture ?? Future.value([]);
+              },
+              onSelected: (Customer selection) {
+                debugPrint(
+                    "Selected: ${selection.name}  Phone: ${selection.phone}");
+              },
+              fieldViewBuilder:
+                  (context, controller, focusNode, onSubmit) {
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    labelText: "SEARCH USER",
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            Expanded(
+              child: ListView.builder(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const AlwaysScrollableScrollPhysics(),
+                controller: _scrollController,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 10),
+                itemCount: isLoadingMore ? customers.length +1:customers.length,
+                itemBuilder: (context, index) {
+                  if(isLoadingMore && index == customers.length){
+                    return const Padding(padding: EdgeInsets.all(16.0),
+                    child: Center(
+                      child: CircularProgressIndicator(color: Colors.red,strokeWidth: 10,),
+                      
+                    ),
+                    );
+                  }
+                  final c = customers[index];
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color.fromARGB(121, 0, 0, 0),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.07),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundImage: c.photoUrl != null &&
+                                  c.photoUrl!.isNotEmpty
+                              ? NetworkImage(c.photoUrl!)
+                              : null,
+                          child: c.photoUrl == null || c.photoUrl!.isEmpty
+                              ? const Icon(Icons.person, size: 30)
+                              : null,
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (c.phone != null &&
+                                  c.phone!.isNotEmpty)
+                                Text(
+                                  c.phone!,
+                                  style: const TextStyle(
+                                      color: Colors.white),
+                                ),
+                              if (c.email != null &&
+                                  c.email!.isNotEmpty)
+                                Text(
+                                  c.email!,
+                                  style: const TextStyle(
+                                      color: Colors.white),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+
+
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_autocomplete/usermodel.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({super.key});
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+
+class _UserscreenState extends State<Userscreen> {
+  Timer? _debounce;//this prevents rapid api calls
+  Future<Iterable<Customer>>? _optionsFuture;
+
+  bool isLoading = false;
+  int limit = 10;
+  int offset = 0;
+
+  bool hasMore = true;
+  bool isLoadingMore = false;
+
+  List<Customer> customers = [];
+  List<Customer> filteredcustomers =[];
+  final ScrollController _scrollController = ScrollController();
+
+
+  @override
+  void initState() {
+    super.initState();
+    loadInitialData();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollController.addListener(() {//after the basic layout and metrics set do the intial work
+        final position = _scrollController.position;
+        if (!position.hasContentDimensions) return;
+        if (position.pixels >= position.maxScrollExtent - 200) {//it wil alert the page before end .its means before 200 pixels
+          loadMoreData();//then its will load ofset data 0-20,20-40
+        }
+      });
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 50), () {//its gives 50 mil to fix the scroll glith
+        if (_scrollController.hasClients) {
+          final pos = _scrollController.position;
+          pos.applyViewportDimension(pos.viewportDimension + 0.1);//to fix the scroll glitch
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }//close time bounce//close controller//
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+void filterList(String query) {
+    if (query.isEmpty) {
+      filteredcustomers = List.from(customers);
+    } else {
+      filteredcustomers = customers.where((c) {
+        return c.name.toLowerCase().contains(query.toLowerCase());
+      }).toList();
+    }
+    setState(() {});
+  }
+
+
+  Future<List<dynamic>> fetchUsersPaginated(
+    String search,
+    int limit,
+    int offset,
+  ) async {
+    final url = Uri.parse(
+      "https://dev-secondary-api.spanner.work/key/get-customers",
+    );
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json',
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": limit,
+      "offset": offset,
+      "company_id": "651154f3a97824b88a8fbb79",
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      // print("User Respoonse ${response.body}");
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+    
+  }
+  
+
+  Future<void> loadInitialData() async {
+    offset = 0;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    customers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+    customers = customers;
+    filteredcustomers = List.from(customers);
+
+    
+
+    setState(() {});
+
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   if (_scrollController.hasClients) setState(() {});
+    // });
+  }
+
+  Future<void> loadMoreData() async {
+    if (isLoadingMore) return;
+
+    setState(() {
+      isLoadingMore = true;
+    });
+
+    offset += limit;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    final newCustomers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    customers.addAll(newCustomers);//in old list adding new list
+
+    setState(() {
+      isLoadingMore = false;
+    });
+  }
+
+  Future<Iterable<Customer>> _runSearch(String searchText) async {
+    _setSearching(true);
+
+    try {
+      final users = await fetchUsersPaginated(searchText, limit, offset);
+
+      return users.map((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      });
+    } finally {
+      _setSearching(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: AppBar(
+        backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+        centerTitle: true,
+        title: const Text(
+          "SPANNER DETAILS",
+          style: TextStyle(
+            fontSize: 24,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Autocomplete<Customer>(
+              displayStringForOption: (Customer u) =>
+                  "${u.name} (${u.phone})",
+              optionsBuilder: (TextEditingValue value) async {
+                final searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+
+                if (_debounce?.isActive ?? false) {
+                  _debounce!.cancel();
+                }
+
+                _debounce = Timer(
+                  const Duration(milliseconds: 150),
+                  () {
+                    setState(() {
+                      _optionsFuture = _runSearch(searchText);
+                    });
+                  },
+                );
+
+                return _optionsFuture ?? Future.value([]);
+              },
+              onSelected: (Customer selection) {},
+              fieldViewBuilder: (
+                context,
+                controller,
+                focusNode,
+                onSubmit,
+              ) {
+                controller.addListener((){
+                  filterList(controller.text);
+                });
+
+
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    labelText: "SEARCH USER",
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                itemCount:
+                    isLoadingMore ? customers.length + 1 : customers.length,
+                itemBuilder: (context, index) {
+                  if (isLoadingMore && index == customers.length) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Colors.red,
+                          strokeWidth: 10,
+                        ),
+                      ),
+                    );
+                  }
+
+                  final c = customers[index];
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color.fromARGB(121, 0, 0, 0),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundImage: (c.photoUrl != null &&
+                                  c.photoUrl!.isNotEmpty)
+                              ? NetworkImage(c.photoUrl!)
+                              : null,
+                          child: (c.photoUrl == null ||
+                                  c.photoUrl!.isEmpty)
+                              ? const Icon(Icons.person, size: 30)
+                              : null,
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (c.phone != null &&
+                                  c.phone!.isNotEmpty)
+                                Text(
+                                  c.phone!,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              if (c.email != null &&
+                                  c.email!.isNotEmpty)
+                                Text(
+                                  c.email!,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+end code per
+
+
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_autocomplete/usermodel.dart';
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({super.key});
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+class _UserscreenState extends State<Userscreen> {
+  Timer? _debounce;
+  Future<Iterable<Customer>>? _optionsFuture;
+
+  bool isLoading = false;
+  bool isSearching = false;
+  bool isLoadingMore = false;
+
+  int limit = 10;
+  int offset = 0;
+
+  String currentSearch = "";
+
+  List<Customer> customers = [];
+  List<Customer> filteredcustomers = [];
+
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    loadInitialData();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollController.addListener(() {
+        if (isSearching) return;
+
+        final position = _scrollController.position;
+        if (!position.hasContentDimensions) return;
+
+        if (position.pixels >= position.maxScrollExtent - 200) {
+          loadMoreData();
+        }
+      });
+
+      Future.delayed(const Duration(milliseconds: 50), () {
+        if (_scrollController.hasClients) {
+          final pos = _scrollController.position;
+          pos.applyViewportDimension(pos.viewportDimension + 0.1);
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+  Future<List<dynamic>> fetchUsersPaginated(
+    String search,
+    int limit,
+    int offset,
+  ) async {
+    final url = Uri.parse(
+      "https://dev-secondary-api.spanner.work/key/get-customers",
+    );
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json',
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": limit,
+      "offset": offset,
+      "company_id": "651154f3a97824b88a8fbb79",
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+
+  // LOAD FIRST PAGE (NO SEARCH)
+  Future<void> loadInitialData() async {
+    offset = 0;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    customers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    filteredcustomers = List.from(customers);
+
+    setState(() {});
+  }
+
+  // LOAD MORE PAGES (NO SEARCH)
+  Future<void> loadMoreData() async {
+    if (isLoadingMore) return;
+
+    setState(() {
+      isLoadingMore = true;
+    });
+
+    offset += limit;
+
+    final raw = await fetchUsersPaginated("", limit, offset);
+
+    final newCustomers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    customers.addAll(newCustomers);
+
+    setState(() {
+      isLoadingMore = false;
+    });
+  }
+
+  // SEARCH LOGIC (FILTERED LIST)
+  void filterList(String query) async {
+    currentSearch = query;
+
+    if (query.isEmpty) {
+      isSearching = false;
+      offset = 0;
+      filteredcustomers = List.from(customers);
+      setState(() {});
+      return;
+    }
+
+    isSearching = true;
+    offset = 0;
+
+    final raw = await fetchUsersPaginated(query, limit, offset);
+
+    filteredcustomers = raw.map<Customer>((u) {
+      return Customer(
+        id: u['_id'] ?? '',
+        name: u['name'] ?? 'Unknown',
+        phone: u['phone'] ?? '',
+        photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+            ? u['images'][0]
+            : '',
+        email: u['email'] ?? '',
+      );
+    }).toList();
+
+    setState(() {});
+  }
+
+  Future<Iterable<Customer>> _runSearch(String searchText) async {
+    _setSearching(true);
+
+    try {
+      final users = await fetchUsersPaginated(searchText, limit, 0);
+
+      return users.map((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      });
+    } finally {
+      _setSearching(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = isSearching ? filteredcustomers : customers;
+
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: AppBar(
+        backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+        centerTitle: true,
+        title: const Text(
+          "SPANNER DETAILS",
+          style: TextStyle(
+            fontSize: 24,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Autocomplete<Customer>(
+              displayStringForOption: (Customer u) =>
+                  "${u.name} (${u.phone})",
+              optionsBuilder: (TextEditingValue value) async {
+                
+                final searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+
+                _debounce?.cancel();
+
+                _debounce = Timer(
+                  const Duration(milliseconds: 150),
+                  () {
+                    setState(() {
+                      _optionsFuture = _runSearch(searchText);
+                    });
+                  },
+                );
+
+                return _optionsFuture ?? Future.value([]);
+              },
+              onSelected: (Customer selection) {
+                filterList(selection.name);
+              },
+             optionsViewBuilder: (context, onSelected, options) {
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: MediaQuery.of(context).size.width - 40,
+          constraints: const BoxConstraints(maxHeight: 250),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            itemCount: options.length,
+            itemBuilder: (context, index) {
+              final c = options.elementAt(index);
+
+              return ListTile(
+                title: Text("${c.name} (${c.phone})"),
+                onTap: () => onSelected(c),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  },
+
+              fieldViewBuilder: (context, controller, focusNode, _) {
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  onChanged: (value){
+                    filterList(value);
+                  },
+                  decoration: InputDecoration(
+                    labelText: "SEARCH USER",
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            // LIST VIEW
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+
+                itemCount: isLoadingMore ? list.length + 1 : list.length,
+
+                itemBuilder: (context, index) {
+                  if (isLoadingMore && index == list.length) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(
+                          color: Colors.red,
+                          strokeWidth: 8,
+                        ),
+                      ),
+                    );
+                  }
+
+                  final c = list[index];
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color.fromARGB(121, 0, 0, 0),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundImage:
+                              (c.photoUrl != null && c.photoUrl!.isNotEmpty)
+                                  ? NetworkImage(c.photoUrl!)
+                                  : null,
+                          child: (c.photoUrl == null || c.photoUrl!.isEmpty)
+                              ? const Icon(Icons.person, size: 30)
+                              : null,
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (c.phone != null && c.phone!.isNotEmpty)
+                                Text(
+                                  c.phone!,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              if (c.email != null && c.email!.isNotEmpty)
+                                Text(
+                                  c.email!,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+
+
+// final code
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_autocomplete/usermodel.dart'; 
+import 'package:http/http.dart' as http;
+
+class Userscreen extends StatefulWidget {
+  const Userscreen({super.key});
+
+  @override
+  State<Userscreen> createState() => _UserscreenState();
+}
+
+class _UserscreenState extends State<Userscreen> {
+  Timer? _debounce;
+  Future<Iterable<Customer>>? _optionsFuture;
+
+  bool isLoading = false;
+  bool isSearching = false;
+  bool isLoadingMore = false;
+
+  int limit = 10;
+  int offset = 0;
+
+  String currentSearch = "";
+
+  List<Customer> customers = [];
+  List<Customer> filteredcustomers = [];
+
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    loadInitialData();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollController.addListener(() {
+        if (isSearching) return;
+
+        final position = _scrollController.position;
+        if (!position.hasContentDimensions) return;
+
+        if (position.pixels >= position.maxScrollExtent - 200) {
+          loadMoreData();
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _setSearching(bool value) {
+    if (mounted) {
+      setState(() {
+        isLoading = value;
+      });
+    }
+  }
+
+  Future<List<dynamic>> fetchUsersPaginated(
+      String search, int limit, int offset) async {
+    final url = Uri.parse(
+      "https://dev-secondary-api.spanner.work/key/get-customers",
+    );
+
+    final headers = {
+      'api-key':
+          '1342879f4978e5580d0e8105f76b28c9b7e5e423015d609013f453554e38fd3d',
+      'Content-Type': 'application/json',
+    };
+
+    final body = json.encode({
+      "search": search,
+      "limit": limit,
+      "offset": offset,
+      "company_id": "651154f3a97824b88a8fbb79",
+    });
+
+    final response = await http.post(url, headers: headers, body: body);
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      return decoded["data"] ?? decoded["customers"] ?? [];
+    } else {
+      throw Exception("Error: ${response.body}");
+    }
+  }
+
+  Future<void> loadInitialData() async {
+    try {
+      offset = 0;
+      final raw = await fetchUsersPaginated("", limit, offset);
+
+      customers = raw.map<Customer>((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      }).toList();
+
+      filteredcustomers = List.from(customers);
+
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint("Error loading initial data: $e");
+    }
+  }
+
+  Future<void> loadMoreData() async {
+    if (isLoadingMore) return;
+
+    setState(() {
+      isLoadingMore = true;
+    });
+
+    try {
+      offset += limit;
+      final raw = await fetchUsersPaginated("", limit, offset);
+
+      final newCustomers = raw.map<Customer>((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      }).toList();
+
+      customers.addAll(newCustomers);
+    } catch (e) {
+      debugPrint("Error loading more data: $e");
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoadingMore = false;
+        });
+      }
+    }
+  }
+
+  void filterList(String query) async {
+    currentSearch = query;
+
+    if (query.isEmpty) {
+      isSearching = false;
+      offset = 0;
+      filteredcustomers = List.from(customers);
+      setState(() {});
+      return;
+    }
+
+    isSearching = true;
+    offset = 0;
+
+    try {
+      final raw = await fetchUsersPaginated(query, limit, offset);
+
+      filteredcustomers = raw.map<Customer>((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint("Error filtering list: $e");
+    }
+
+    if (mounted) setState(() {});
+  }
+
+  Future<Iterable<Customer>> _runSearch(String searchText) async {
+    _setSearching(true);
+
+    try {
+      final users = await fetchUsersPaginated(searchText, limit, 0);
+
+      return users.map((u) {
+        return Customer(
+          id: u['_id'] ?? '',
+          name: u['name'] ?? 'Unknown',
+          phone: u['phone'] ?? '',
+          photoUrl: (u['images'] != null && u['images'].isNotEmpty)
+              ? u['images'][0]
+              : '',
+          email: u['email'] ?? '',
+        );
+      });
+    } catch (e) {
+      debugPrint("Error in runSearch: $e");
+      return [];
+    } finally {
+      _setSearching(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = isSearching ? filteredcustomers : customers;
+
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(172, 255, 253, 253),
+      appBar: AppBar(
+        backgroundColor: const Color.fromARGB(255, 214, 55, 55),
+        centerTitle: true,
+        title: const Text(
+          "SPANNER DETAILS",
+          style: TextStyle(
+            fontSize: 24,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 1. Autocomplete Input
+            Autocomplete<Customer>(
+              displayStringForOption: (Customer u) =>
+                  "${u.name} (${u.phone})",
+
+             
+              optionsViewBuilder: (context, onSelected, options) {
+                return const SizedBox.shrink();
+              },
+
+              optionsBuilder: (TextEditingValue value) async {
+                final searchText = value.text;
+
+                if (searchText.length < 3) {
+                  _debounce?.cancel();
+                  _optionsFuture = Future.value([]);
+                  return [];
+                }
+
+                _debounce?.cancel();
+
+                _debounce = Timer(
+                  const Duration(milliseconds: 150),
+                  () {
+                    if (mounted) {
+                      setState(() {
+                        _optionsFuture = _runSearch(searchText);
+                      });
+                    }
+                  },
+                );
+
+                return _optionsFuture ?? Future.value([]);
+              },
+
+              onSelected: (Customer selection) {
+                filterList(selection.name);
+              },
+
+              fieldViewBuilder: (context, controller, focusNode, _) {
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  onChanged: (value) {
+                    filterList(value);
+                  },
+                  decoration: InputDecoration(
+                    labelText: "SEARCH USER",
+                    filled: true,
+                    fillColor: const Color.fromARGB(224, 235, 230, 230),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 10),
+                itemCount: isLoadingMore ? list.length + 1 : list.length,
+                itemBuilder: (context, index) {
+                  if (isLoadingMore && index == list.length) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(
+                          color: Colors.red,
+                          strokeWidth: 8,
+                        ),
+                      ),
+                    );
+                  }
+
+                  final c = list[index];
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color.fromARGB(121, 0, 0, 0),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundImage:
+                              (c.photoUrl != null && c.photoUrl!.isNotEmpty)
+                                  ? NetworkImage(c.photoUrl!)
+                                  : null,
+                          child: (c.photoUrl == null || c.photoUrl!.isEmpty)
+                              ? const Icon(Icons.person, size: 30)
+                              : null,
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              if (c.phone != null && c.phone!.isNotEmpty)
+                                Text(
+                                  c.phone!,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              if (c.email != null && c.email!.isNotEmpty)
+                                Text(
+                                  c.email!,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
